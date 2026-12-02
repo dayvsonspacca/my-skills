@@ -53,16 +53,18 @@ No extra questions: there is no image variation (the app is one binary that serv
 
 ## 2. Run the script
 
+Script paths are relative to this skill's directory. Run them from the user's working directory (where `<dir>` is created), not from inside the skill.
+
 PHP:
 
 ```bash
-bash <skill-dir>/scripts/new-project.sh <dir> --variation <variation> --namespace '<Namespace>' [--php X.Y] [--name vendor/package]
+bash scripts/new-project.sh <dir> --variation <variation> --namespace '<Namespace>' [--php X.Y] [--name vendor/package]
 ```
 
 Rust:
 
 ```bash
-bash <skill-dir>/scripts/new-rust-project.sh <dir> [--rust X.Y] [--name crate-name]
+bash scripts/new-rust-project.sh <dir> [--rust X.Y] [--name crate-name]
 ```
 
 Each takes 1 to 3 minutes (Rust compiles the framework on first run; the crate registry is cached in the `laravel-rust-cargo` Docker volume for later projects).

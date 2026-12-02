@@ -15,7 +15,7 @@ Write it in the language the user is writing in.
 
 - **Specific theme** ("url shortener"): use it.
 - **Vague theme** ("something with payments", "algo com mapas"): pick one concrete product inside it yourself and go on. Don't ask the user to narrow it down.
-- **Random theme**: run `shuf -n 1 <skill-dir>/assets/themes.txt` and build a product from the domain it returns. Don't pick from memory: from memory you land on the same few classics every time.
+- **Random theme**: run `shuf -n 1 assets/themes.txt` and build a product from the domain it returns. Don't pick from memory: from memory you land on the same few classics every time.
 
 Size it by the difficulty the user asked for. If they didn't say, use medium.
 
