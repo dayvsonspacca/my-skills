@@ -97,10 +97,12 @@ touch database/migrations/.gitkeep database/schema/.gitkeep
 
 step "Copying stubs"
 cp -R "$STUBS/." .
+# Test-only key, committed in .env.testing; the real one is generated into .env by `just setup`.
+TEST_APP_KEY="base64:$(head -c 32 /dev/urandom | base64)"
 find . -type f \
-    \( -name '*.md' -o -name '*.toml' -o -name '*.yaml' -o -name '*.yml' -o -name 'Dockerfile' -o -name '.env.example' \) \
+    \( -name '*.md' -o -name '*.toml' -o -name '*.yaml' -o -name '*.yml' -o -name 'Dockerfile' -o -name '.env.example' -o -name '.env.testing' \) \
     -not -path './.agents/*' -print0 \
-    | xargs -0 sed -i "s|__RUST_VERSION__|$RUST_VERSION|g; s|__RUST_MIN__|$RUST_MIN|g; s|__LARAVEL_REQ__|$LARAVEL_REQ|g; s|__CRATE_NAME__|$CRATE_NAME|g; s|__APP_NAME__|$DIR_NAME|g"
+    | xargs -0 sed -i "s|__RUST_VERSION__|$RUST_VERSION|g; s|__RUST_MIN__|$RUST_MIN|g; s|__LARAVEL_REQ__|$LARAVEL_REQ|g; s|__CRATE_NAME__|$CRATE_NAME|g; s|__APP_NAME__|$DIR_NAME|g; s|__TEST_APP_KEY__|$TEST_APP_KEY|g"
 
 step "Building the dev image and compiling (just setup)"
 just setup

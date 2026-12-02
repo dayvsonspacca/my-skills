@@ -2,7 +2,7 @@
 name: laravel-minimal
 description: Scaffolds a new, lean Laravel project that runs entirely in Docker, in PHP (classic Laravel) or Rust (Laravel for Rust, the `laravel-rust` crate), stripped of skeleton boilerplate (frontend, User/auth, default migrations, example code) and preconfigured with strict checks, a justfile, GitHub Actions and an initial commit. PHP uses serversideup/php on the latest PHP with PHPStan (Larastan, level max), Mago and PHPUnit; Rust uses the official rust image with rustfmt, Clippy (pedantic) and cargo test. Use it whenever the user wants to start, create, scaffold or bootstrap a Laravel project, app or API (PHP or Rust), even if they don't name any of these tools, and whenever they ask for a "clean", "minimal" or "no-boilerplate" Laravel, or one dockerized or with its checks set up from day one. Do not use it to add tooling to an existing Laravel project.
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 # Laravel minimal
@@ -69,6 +69,8 @@ Each takes 1 to 3 minutes (Rust compiles the framework on first run; the crate r
 
 What the Rust script does, so you can follow it by hand when needed: clones the official skeleton (`github.com/laravel/rust`, default branch), drops the Inertia/React frontend, User model, seeders, example code, `src/config/` and the default migrations, and copies `assets/rust-stubs/` over it. Those stubs set `laravel-rust` with `default-features = false` and only `database-sqlite`, sessions on `cookie`, cache on `memory`, queue on `sync`, Clippy `pedantic` with `-D warnings`, and a `/up` health test. It keeps the skeleton's `.agents/skills/` (version-matched framework guidance) except `inertia-frontend`.
 
+Both stacks ship a versioned `.env.testing` with the test settings (in-memory/array drivers, SQLite, a test-only `APP_KEY` the script generates per project). Tests load it instead of `.env`: in PHP because `phpunit.xml` sets `APP_ENV=testing`, in Rust because `src/testing.rs` calls `for_testing`. So tests and CI don't depend on anyone's `.env`.
+
 ## 3. When something fails
 
 The scripts stop at the first error (`set -euo pipefail`). The usual cause is a new release that changed something: Laravel, Larastan, Mago or the serversideup images for PHP; the `laravel-rust` crate, its skeleton or the rust image for Rust. Laravel for Rust is pre-1.0, so expect its skeleton and APIs to move. Read the output and fix it in the spirit of the skill: the project stays minimal, and the check stays green.
@@ -91,7 +93,7 @@ With the check green, inside the project directory:
 ```bash
 git init -b main
 git add -A
-git status --short   # verify: .env must NOT be listed (it is git-ignored)
+git status --short   # verify: .env must NOT be listed (it is git-ignored); .env.testing is, on purpose
 git commit -m "chore: bootstrap minimal Laravel project"
 ```
 

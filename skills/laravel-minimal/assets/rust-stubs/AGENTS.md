@@ -26,7 +26,7 @@ Run `just check`. It runs `cargo fmt --check`, Clippy and `cargo test`, the same
 - Clippy runs with the `pedantic` group and `-D warnings`; `unsafe_code` is forbidden. Fix the code instead of adding `#[allow(...)]` or relaxing `[lints]` in `Cargo.toml`; ask first if there's truly no way around it.
 - Don't hand-format; run `just fmt`.
 - The library crate is always `app` (imports start with `app::`).
-- Tests are `#[laravel::test]` functions in `tests/`, built on `src/testing.rs`.
+- Tests are `#[laravel::test]` functions in `tests/`, built on `src/testing.rs`. Test settings live in `.env.testing` (versioned), which tests read instead of `.env`; change test config there. For a single test, use `with_env` (see `just docs testing`).
 - `laravel-rust` has no default features: no Inertia and no views, and SQLite is the only database driver. Enable features in `Cargo.toml` only when the task needs them (e.g. `database-postgres`, `redis`, `inertia`).
 - There is no frontend (no Vite, npm or Inertia). Don't add one unless asked.
 - Sessions use the `cookie` driver, cache the `memory` store and the queue is `sync`. The `database` drivers need their tables first: a migration holding only `laravel::session::table!();`, `laravel::cache::tables!();` or `laravel::queue::tables!();` (see `just docs session`, `cache`, `queues`).

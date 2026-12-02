@@ -1,6 +1,7 @@
 .git
 .github
 .env
+.env.testing
 target
 storage/app/*
 !storage/app/.gitignore
