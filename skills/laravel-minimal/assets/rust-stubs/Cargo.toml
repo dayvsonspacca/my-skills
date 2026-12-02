@@ -1,0 +1,28 @@
+[package]
+name = "__CRATE_NAME__"
+version = "0.1.0"
+edition = "2024"
+rust-version = "__RUST_MIN__"
+publish = false
+
+# Keep `app` as the library name when renaming the package.
+[lib]
+name = "app"
+
+[dependencies]
+# No default features: no Inertia, no MiniJinja views. SQLite is the only database driver.
+laravel-rust = { version = "__LARAVEL_REQ__", default-features = false, features = ["database-sqlite"] }
+mimalloc = "0.1"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+
+# Line tables keep panic and backtrace locations while making builds faster and binaries smaller.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false

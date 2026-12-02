@@ -1,0 +1,8 @@
+.git
+.github
+.env
+target
+storage/app/*
+!storage/app/.gitignore
+storage/logs/*
+!storage/logs/.gitignore

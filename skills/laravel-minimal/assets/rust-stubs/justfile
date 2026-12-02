@@ -1,0 +1,67 @@
+# Every cargo command runs inside the `app` service (official rust image): no Rust needed on the host.
+
+export HOST_UID := `id -u`
+export HOST_GID := `id -g`
+
+run := "docker compose run --rm --no-deps app"
+
+# List available recipes
+default:
+    @just --list
+
+# Build the development image
+build:
+    docker compose build
+
+# First run: build image, create .env, compile, app key
+setup: build
+    @test -f .env || cp .env.example .env
+    @if grep -q '^APP_KEY=$' .env; then {{ run }} cargo run --quiet -- key:generate; fi
+
+# Start the app in the background (http://localhost:8000 by default, see APP_PORT)
+up:
+    docker compose up -d
+
+# Recompile and restart the running app (after changing Rust code)
+restart:
+    docker compose restart app
+
+# Follow the app's output
+logs:
+    docker compose logs -f app
+
+# Stop the app
+down:
+    docker compose down
+
+# Open a shell in the container
+shell:
+    {{ run }} bash
+
+# Run cargo, e.g. `just cargo add serde --features derive`
+cargo *args:
+    {{ run }} cargo {{ args }}
+
+# Run an app command (Laravel's CLI), e.g. `just laravel make:migration create_posts_table`
+laravel *args:
+    {{ run }} cargo run --quiet -- {{ args }}
+
+# Tests, e.g. `just test health`
+test *args:
+    {{ run }} cargo test {{ args }}
+
+# Print a framework guide for the installed version, e.g. `just docs routing`
+docs guide="documentation":
+    @{{ run }} sh -c 'cat "$CARGO_HOME"/registry/src/*/laravel-rust-"$(cargo pkgid laravel-rust | sed "s/.*@//")"/docs/{{ guide }}.md'
+
+# Format
+fmt:
+    {{ run }} cargo fmt
+
+# Clippy (pedantic, warnings are errors)
+lint:
+    {{ run }} cargo clippy --all-targets -- -D warnings
+
+# Format check + lint + test (same as CI)
+check:
+    {{ run }} sh -c 'cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test'
