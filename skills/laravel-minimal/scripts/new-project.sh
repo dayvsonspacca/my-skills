@@ -157,11 +157,6 @@ in_php vendor/bin/mago format
 step "Building the dev image (just setup)"
 just setup
 
-step "Publishing artisan stubs"
-just artisan stub:publish
-in_php php /skill/patch-stubs.php stubs vendor/laravel/framework/src
-cp "$SKILL_DIR/assets/artisan-stubs/"*.stub stubs/
-
 step "just check"
 just check
 
