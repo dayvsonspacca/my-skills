@@ -2,7 +2,7 @@
 name: laravel-minimal
 description: Scaffolds a new, lean Laravel project that runs entirely in Docker, in PHP (classic Laravel) or Rust (Laravel for Rust, the `laravel-rust` crate), stripped of skeleton boilerplate (frontend, User/auth, default migrations, example code) and preconfigured with strict checks, a justfile, GitHub Actions and an initial commit. PHP uses serversideup/php on the latest PHP with PHPStan (Larastan, level max), Mago and PHPUnit; Rust uses the official rust image with rustfmt, Clippy (pedantic) and cargo test. Use it whenever the user wants to start, create, scaffold or bootstrap a Laravel project, app or API (PHP or Rust), even if they don't name any of these tools, and whenever they ask for a "clean", "minimal" or "no-boilerplate" Laravel, or one dockerized or with its checks set up from day one. Do not use it to add tooling to an existing Laravel project.
 metadata:
-  version: "1.2.0"
+  version: "1.3.0"
 ---
 
 # Laravel minimal
@@ -44,7 +44,7 @@ Other PHP parameters:
 
 No extra questions: there is no image variation (the app is one binary that serves HTTP and also runs `queue:work` and `schedule:run`), and the library crate is always named `app`, so there's no namespace.
 
-- **Rust version** (`--rust X.Y`): omit it unless the user asks for a specific version. It must be at least the `rust-version` the skeleton declares.
+- **Rust version** (`--rust X.Y`): omit it unless the user asks for a specific version. It must be at least the `rust-version` the generated `Cargo.toml` declares.
 - **Crate name** (`--name crate-name`): defaults to the directory name as a lowercase slug. It is also the release binary's name. Pass it if the directory name doesn't start with a letter.
 
 ### Both stacks
@@ -67,26 +67,52 @@ Rust:
 bash scripts/new-rust-project.sh <dir> [--rust X.Y] [--name crate-name]
 ```
 
-Each takes 1 to 3 minutes (Rust compiles the framework on first run; the crate registry is cached in the `laravel-rust-cargo` Docker volume for later projects).
+The PHP script takes 1 to 3 minutes. The Rust one takes 2 to 5 (the CLI compiles the starter app; the crate registry is cached in the `laravel-rust-cargo` Docker volume for later projects), and it stops before compiling the project: finish it with step 2.1.
 
-What the Rust script does, so you can follow it by hand when needed: clones the official skeleton (`github.com/laravel/rust`, default branch), drops the Inertia/React frontend, User model, seeders, example code, `src/config/` and the default migrations, and copies `assets/rust-stubs/` over it. Those stubs set `laravel-rust` with `default-features = false` and only `database-sqlite`, sessions on `cookie`, cache on `memory`, queue on `sync`, Clippy `pedantic` with `-D warnings`, and a `/up` health test. It keeps the skeleton's `.agents/skills/` (version-matched framework guidance) except `inertia-frontend`.
+What the Rust script does, so you can follow it by hand when needed: builds a throwaway image from `assets/laravel-cli.Dockerfile` (Rust, Node.js LTS and the latest official Laravel CLI) and runs `laravel new --rust <crate>` in it, so the project is exactly what Laravel generates and nothing is installed on the host. Then it deletes whole boilerplate files (Inertia/React frontend, User model, seeders, example handlers and middleware, `src/config/`, the default migrations and tests, `.cargo/`, `.env`), and copies `assets/rust-stubs/` (Dockerfile, compose, justfile, CI, `.env.example`, `.env.testing`, README, AGENTS.md) over it. `.env.example` sets SQLite, sessions on `cookie`, cache on `memory` and queue on `sync`, and the justfile runs Clippy with `-D warnings`. It keeps the generated `.agents/skills/` (version-matched framework guidance) except `inertia-frontend`.
+
+### 2.1 Rust: adjust the framework code
+
+The script never overwrites framework code, so a new `laravel-rust` release can't break it. The files that referenced what it removed are left as generated, and you adjust them by reading them, for whatever version was installed. Don't write them from memory: read each file first, and when an API is unclear, `just build` and then read the guides with `just docs <guide>` (`routing`, `testing`, `configuration`, `database`).
+
+Target state:
+
+- **`Cargo.toml`**: keep the `laravel-rust` version requirement as generated, but with `default-features = false` and only the `database-sqlite` feature. Remove the dependencies the remaining code no longer uses (the starter's `serde`, `serde_json`, `thiserror`, `tokio`, `tracing` and the like); keep what `src/main.rs` uses (e.g. `mimalloc`). Add the lints:
+
+  ```toml
+  [lints.rust]
+  unsafe_code = "forbid"
+
+  [lints.clippy]
+  pedantic = { level = "warn", priority = -1 }
+  ```
+
+- **`src/lib.rs`**: declare only the modules that still exist (`app`, `routes`, `testing`) and keep its re-exports.
+- **`src/app.rs`**: keep migrations, schema and routing (`web`, `api` and the `/up` health route). Remove what depended on deleted code: auth with the `User` model, the Inertia and example middleware, the broadcast channels routes.
+- **`src/routes/`**: `mod.rs` declares only `api` and `web`; both `routes` functions register no routes (the welcome page, `/api/version` and the fallbacks go).
+- **`src/testing.rs`**: keep `for_testing(...)` and `refresh_database()`, but drop the `with_envs` overrides: the test settings live in the versioned `.env.testing`. Update its doc comment to say so.
+- **`tests/health.rs`**: one test that requests `/up` and asserts it responds OK.
+- **`src/main.rs`** and **`build.rs`**: leave as generated.
+
+Then run `just setup && just fmt && just check` and fix until green, without lowering the lint level or adding `#[allow(...)]`. Clippy pedantic usually asks for things the generated code lacks, such as `#[must_use]` on the `create()` functions: add them.
 
 Both stacks ship a versioned `.env.testing` with the test settings (in-memory/array drivers, SQLite, a test-only `APP_KEY` the script generates per project). Tests load it instead of `.env`: in PHP because `phpunit.xml` sets `APP_ENV=testing`, in Rust because `src/testing.rs` calls `for_testing`. So tests and CI don't depend on anyone's `.env`.
 
 ## 3. When something fails
 
-The scripts stop at the first error (`set -euo pipefail`). The usual cause is a new release that changed something: Laravel, Larastan, Mago or the serversideup images for PHP; the `laravel-rust` crate, its skeleton or the rust image for Rust. Laravel for Rust is pre-1.0, so expect its skeleton and APIs to move. Read the output and fix it in the spirit of the skill: the project stays minimal, and the check stays green.
+The scripts stop at the first error (`set -euo pipefail`). The usual cause is a new release that changed something: Laravel, Larastan, Mago or the serversideup images for PHP; the `laravel-rust` crate, its starter app, the Laravel CLI or the rust image for Rust. Laravel for Rust is pre-1.0, so expect its starter app and APIs to move. Read the output and fix it in the spirit of the skill: the project stays minimal, and the check stays green.
 
 - **New files in the skeleton** that the removal list doesn't cover: decide whether they are boilerplate by the same criteria (examples, frontend, unused code) and remove them.
 - **Static analysis or lint errors in generated code** (PHPStan, Mago, Clippy): fix the code. Don't lower the level, disable rules or add `#[allow(...)]`. If there's no way around it, explain to the user before relaxing anything.
-- **Rust stubs that no longer compile against a new `laravel-rust`** (e.g. `src/app.rs`, `src/testing.rs`): compare with the skeleton's version of the same file and read the crate's guides (`just docs <guide>` inside the project) before changing them.
+- **Rust code that doesn't compile after step 2.1**: read the crate's guides for the installed version (`just docs <guide>` inside the project) and the generated `.agents/skills/` instead of guessing the API.
+- **`laravel new` fails or asks something**: the CLI may have gained a question or changed its flags. Run `laravel new --help` in the CLI image (`docker run --rm laravel-rust-cli:<rust> laravel new --help`) and pass the flag that answers it.
 - **Docker isn't running, the user can't access the daemon, or `just` or `git` is missing**: stop and tell the user. Don't install or start anything yourself.
 
 After fixing, re-run `just check` until it's green.
 
 ### When the user wants to keep something
 
-If the request deviates from the default ("but keep Vite", "I want the User model", "keep Inertia", "use Postgres"), don't run the script blindly. Use it as a recipe: read the stack's script and run its steps by hand, skipping or adapting whatever the user wants to keep. For example, in PHP to keep User, keep `app/Models/User.php`, its factory and the users migration, and leave the session driver alone; in Rust to use Postgres, swap `database-sqlite` for `database-postgres` in `Cargo.toml` and set `DB_CONNECTION`/`DATABASE_URL` in `.env.example`. `just check` still has to pass at the end.
+If the request deviates from the default ("but keep Vite", "I want the User model", "keep Inertia", "use Postgres"), don't run the script blindly. Use it as a recipe: read the stack's script and run its steps by hand, skipping or adapting whatever the user wants to keep. For example, in PHP to keep User, keep `app/Models/User.php`, its factory and the users migration, and leave the session driver alone; in Rust to use Postgres, keep `database-postgres` instead of `database-sqlite` in step 2.1 and set `DB_CONNECTION`/`DATABASE_URL` in `.env.example` and `.env.testing`. `just check` still has to pass at the end.
 
 ## 4. Git
 
